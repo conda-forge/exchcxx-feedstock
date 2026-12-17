@@ -1,0 +1,57 @@
+From ffcd655fe87f07b3717b69bad9460130887731d2 Mon Sep 17 00:00:00 2001
+From: "Lori A. Burns" <lori.burns@gmail.com>
+Date: Thu, 17 Dec 2026 05:11:31 -0500
+Subject: [PATCH] relax cudatoolkit
+
+---
+ cmake/ExchCXXConfig.cmake.in | 14 ++++++++++++--
+ src/CMakeLists.txt           |  5 +++++
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/cmake/ExchCXXConfig.cmake.in b/cmake/ExchCXXConfig.cmake.in
+index 5817abf..42b7ef0 100644
+--- a/cmake/ExchCXXConfig.cmake.in
++++ b/cmake/ExchCXXConfig.cmake.in
+@@ -13,11 +13,21 @@ set( EXCHCXX_ENABLE_DEVICE @EXCHCXX_ENABLE_DEVICE@ )
+ set( EXCHCXX_ENABLE_LIBXC  @EXCHCXX_ENABLE_LIBXC@  )
+ 
+ if( EXCHCXX_ENABLE_LIBXC )
+-  find_dependency( Libxc @Libxc_VERSION@...<7.2 CONFIG )
++  find_dependency( Libxc @Libxc_VERSION@...<7.3 CONFIG )
+ endif()
+ 
+ if( EXCHCXX_ENABLE_CUDA )
+-  find_dependency( CUDAToolkit @CUDAToolkit_VERSION@ EXACT )
++  # Consumers only link the CUDA libraries, so they need the toolkit but not the CUDA language.
++  # Any toolkit of the same major version is ABI compatible with the one ExchCXX was built with.
++  find_dependency( CUDAToolkit )
++  if( NOT CUDAToolkit_VERSION_MAJOR EQUAL @CUDAToolkit_VERSION_MAJOR@ )
++    set( ${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE )
++    set( ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
++      "ExchCXX was built with CUDA @CUDAToolkit_VERSION@, but CUDA ${CUDAToolkit_VERSION} was found. The major versions must match." )
++    list(REMOVE_AT CMAKE_MODULE_PATH 0)
++    list(REMOVE_AT CMAKE_MODULE_PATH 0)
++    return()
++  endif()
+ endif()
+ 
+ if( EXCHCXX_ENABLE_HIP )
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 6699a59..1c5477e 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -117,6 +117,11 @@ install(EXPORT exchcxx-targets
+     ${INSTALL_CONFIGDIR}
+ )
+ 
++# CUDAToolkit is found in device subdirectories, so its version isn't visible here otherwise
++if( EXCHCXX_ENABLE_CUDA )
++  find_package( CUDAToolkit REQUIRED )
++endif()
++
+ # Export build-tree targets also (to be usable by e.g. FetchContent)
+ export(EXPORT exchcxx-targets
+     NAMESPACE ExchCXX::
+-- 
+2.54.0
+
