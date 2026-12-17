@@ -16,7 +16,7 @@ index 5817abf..42b7ef0 100644
  set( EXCHCXX_ENABLE_LIBXC  @EXCHCXX_ENABLE_LIBXC@  )
  
  if( EXCHCXX_ENABLE_LIBXC )
--  find_dependency( Libxc @Libxc_VERSION@...<7.2 CONFIG )
+-  find_dependency( Libxc @Libxc_VERSION@ EXACT CONFIG )
 +  find_dependency( Libxc @Libxc_VERSION@...<7.3 CONFIG )
  endif()
  
